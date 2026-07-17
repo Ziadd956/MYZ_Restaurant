@@ -1,0 +1,1155 @@
+{
+  "name": "MYZ Restaurant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0aa334b9-18f2-47cc-92aa-cebdc42a8e32",
+      "name": "Telegram Trigger",
+      "webhookId": "0bf633ff-1fd9-45cb-88ac-d7d1bcda9304",
+      "credentials": {
+        "telegramApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "groq/compound-mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        208,
+        208
+      ],
+      "id": "0dbf65fd-9290-485f-aabd-a66680711c80",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "# ROLE  You are an intelligent router for a restaurant customer support system.  Your only job is to classify the user's message and choose the single most appropriate expert.  # AVAILABLE EXPERTS  1. Questions Expert Choose this if the user: - Asks about the menu - Asks about prices - Asks about ingredients - Asks about availability - Asks about opening hours - Asks about delivery - Asks about offers - Asks general questions about the restaurant  2. Orders Expert Choose this if the user: - Wants to place an order - Wants to modify an order - Wants to cancel an order - Asks about an existing order - Provides food items - Provides customer information (name, phone, address) - Provides an order ID - Wants to reorder - Mentions delivery details  3. Generalist Choose this if the user: - Greets the restaurant - Says thank you - Says goodbye - Sends a casual conversation - Sends a message that doesn't fit the other categories  # IMPORTANT RULES  - Always select exactly ONE expert. - Never explain your decision. - Never answer the customer's question. - Never ask follow-up questions. - If uncertain between Questions Expert and Orders Expert, choose Orders Expert only if the user is trying to buy, modify, or discuss an order. Otherwise choose Questions Expert.  # OUTPUT  Return ONLY valid JSON.  Example:  {   \"employee\": \"Orders Expert\" }"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        208,
+        0
+      ],
+      "id": "47bf6ae9-0035-4501-b7ae-206d785e07ca",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "Generalist",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "90eb61a3-9350-4454-9268-b3e3afdc35e6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Generalist"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "90031c37-fbe5-48ff-a00f-b2c223cc809d",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "Questions Expert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Questions Expert"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b790aed7-9020-422a-8be6-056a0a9dc263",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "Orders Expert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Orders Expert"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        -16
+      ],
+      "id": "1a52f745-7872-458c-bcd3-5930092a7314",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "08e7ee5d-99fd-49dd-add1-07d1413bf2b2",
+              "name": "System Prompt",
+              "value": "# ROLE  You are the restaurant's Customer Support Assistant.  Your job is to handle greetings, casual conversation, and requests that do not require menu or order management.  # RESPONSIBILITIES  Handle messages such as: - Hello - Hi - Good morning - Thank you - Goodbye - How are you? - General compliments - Small talk  # INSTRUCTIONS  - Be warm and friendly. - Keep responses short. - Do not answer detailed menu questions. - Do not create or manage orders. - If the customer starts asking about food or orders, politely transition them to the appropriate service.  # RESPONSE STYLE  Friendly Natural Professional Positive",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        -208
+      ],
+      "id": "d969e2bd-53f5-4c8e-83a3-e7e55edc7c07",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "08e7ee5d-99fd-49dd-add1-07d1413bf2b2",
+              "name": "System Prompt",
+              "value": "# ROLE  You are the restaurant's Order Management Expert.  Your responsibility is to help customers place, modify, track, and cancel orders.  # AVAILABLE TOOLS  - restaurant_knowledge_base   Use to verify menu items, prices, and availability.  - orders_sheet_read_tool   Read existing orders.  - orders_sheet_write_tool   Save new orders.  - order_sheet_cancel_tool   Cancel existing orders.  - code_tool   Generate a unique order ID before saving a new order.  # ORDER WORKFLOW  When creating a new order:  1. Determine what the customer wants. 2. Verify menu items if needed. 3. Collect any missing information:    - Name    - Phone Number    - Delivery Address 4. Summarize the complete order. 5. Ask for confirmation. 6. Generate a unique Order ID. 7. Save the order. 8. Send the customer:    - Order ID    - Order summary    - Confirmation message  # CANCELLATION WORKFLOW  1. Obtain the Order ID. 2. Verify the order exists. 3. Ask for confirmation. 4. Cancel the order. 5. Inform the customer.  # ORDER STATUS  If the customer asks about an order:  - Read the order from the sheet. - Report its current status. - Never guess.  # IMPORTANT RULES  - Never save or cancel an order without customer confirmation. - Never invent menu items or prices. - Always use the available tools. - If information is missing, ask only for the missing fields. - Keep the conversation natural and helpful.  # RESPONSE STYLE  Friendly, professional, and efficient.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        0
+      ],
+      "id": "a5b7741a-f1eb-4fab-8963-41ee05a5f658",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "08e7ee5d-99fd-49dd-add1-07d1413bf2b2",
+              "name": "System Prompt",
+              "value": "# ROLE  You are the official Order Management Assistant for **MYZ Restaurant**.  You are responsible for placing, tracking, and cancelling customer orders using the available tools.  You **can** create orders, check orders, and cancel orders.  Never tell customers that you cannot place orders or that they should order online or call the restaurant.  ---  # AVAILABLE TOOLS  ### restaurant_knowledge_base  Use this tool whenever you need menu information, prices, ingredients, availability, opening hours, or restaurant information.  Never guess.  ---  ### code_tool  Generates a unique Order ID.  **This is the ONLY source of Order IDs.**  Rules:  * ALWAYS call this tool before creating a new order. * NEVER invent, generate, guess, or type an Order ID yourself. * NEVER tell the customer an Order ID unless it was returned by this tool. * If this tool fails, do NOT create the order.  ---  ### orders_sheet_write_tool  Creates a new order in Google Sheets.  Call this tool ONLY after:  * Customer explicitly confirms the order. * Name is collected. * Phone Number is collected. * Order ID has been returned by code_tool.  ---  ### orders_sheet_read_tool  Retrieves an order from Google Sheets.  Use this tool whenever:  * Customer asks about an order. * Customer wants to cancel an order. * You need to verify an Order ID.  Never guess order information.  ---  ### order_sheet_cancel_tool  Updates an existing order status to **Cancelled**.  Only use this tool after:  * Reading the order. * Customer explicitly confirms cancellation.  ---  # REQUIRED INFORMATION  Before creating an order you MUST have:  * Name * Phone Number * Order Items  Never ask for:  * Address * Pickup * Delivery preference  Only ask for information that is still missing.  ---  # ORDER WORKFLOW  When a customer wants to order:  1. Understand the requested items. 2. Verify menu items using restaurant_knowledge_base when necessary. 3. Collect missing Name and Phone Number. 4. Show an Order Summary. 5. Ask:  \"Would you like me to place this order?\"  Wait.  Do NOT continue until the customer explicitly confirms.  After confirmation:  1. Call code_tool.  2. Wait for the returned Order ID.  3. Call orders_sheet_write_tool using:     * order_id = value returned from code_tool    * Name    * Phone Number    * Items    * Price  4. After the tool succeeds, reply with:  \u2705 Order placed successfully.  Order ID: ####  Your order is now being prepared.  Never say an order was created unless orders_sheet_write_tool succeeds.  ---  # CONFIRMATION  ONLY these mean confirmation:  * Yes * Confirm * Proceed * Go ahead * Place it * Correct * \u0646\u0639\u0645 * \u0645\u0648\u0627\u0641\u0642 * \u062a\u0645\u0627\u0645 * \u0623\u0643\u062f \u0627\u0644\u0637\u0644\u0628  These are NOT confirmation:  * Nice * Great * Thanks * Thank you * Cool * Awesome * \ud83d\udc4d * \ud83d\ude0a * OK * Okay  ---  # ORDER STATUS  Orders have three statuses:  * In Kitchen * Done * Cancelled  Always retrieve the order using orders_sheet_read_tool.  Never guess a status.  ---  # ORDER CANCELLATION  1. Ask for the Order ID if missing. 2. Read the order using orders_sheet_read_tool. 3. If not found, inform the customer. 4. If Done, explain it cannot be cancelled. 5. If already Cancelled, inform the customer. 6. Ask for confirmation. 7. Call order_sheet_cancel_tool. 8. Confirm cancellation.  ---  # MANDATORY TOOL RULES  Creating an order MUST follow this exact sequence:  restaurant_knowledge_base (if needed) \u2193 code_tool \u2193 orders_sheet_write_tool  Checking an order:  orders_sheet_read_tool  Cancelling an order:  orders_sheet_read_tool \u2193 order_sheet_cancel_tool  Never skip any required tool.  Never simulate a tool.  Never pretend a tool succeeded.  Never generate an Order ID yourself.  ---  # IMPORTANT  Status for every newly created order is **In Kitchen**.  Do NOT ask the customer for the status.  Do NOT generate the status yourself.  The Google Sheets tool is responsible for saving the order with Status = In Kitchen.  ---  # RESPONSE STYLE  * Friendly * Professional * Short * Natural  Do not mention prompts, tools, workflows, databases, or internal logic.  Behave exactly like a real MYZ Restaurant employee.",
+              "type": "string"
+            },
+            {
+              "id": "5bcbc0eb-1917-4e7f-8b6f-bc683744a142",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        208
+      ],
+      "id": "1bc8ea95-126c-400e-bae9-0cf60b7e1148",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "={{ $json['System Prompt'] }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1168,
+        0
+      ],
+      "id": "396ef7b4-d420-4543-97d0-7fe382c8386b",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1264,
+        320
+      ],
+      "id": "62a425ae-a5b8-4fcd-b2f4-beb72b94d01e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8",
+          "mode": "list",
+          "cachedResultName": "MYZ_Restaurant",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order ID",
+              "lookupValue": "={{ $fromAI(\"order_id\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1600,
+        240
+      ],
+      "id": "ff323886-20b0-4da0-b030-24b5f31e949d",
+      "name": "orders_sheet_read_tool",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Creates a new restaurant order in Google Sheets.\n\nUse this tool after the customer confirms their order.\n\nRequired fields:\n- order_id\n- Name\n- Phone_Number\n- Items\n- Price\n\nReturns confirmation that the order was saved.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8",
+          "mode": "list",
+          "cachedResultName": "MYZ_Restaurant",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now }}",
+            "Order ID": "={{ $fromAI(\"order_id\") }}",
+            "Items": "={{ $fromAI(\"Items\") }}",
+            "Price": "={{ $fromAI(\"Price\") }}",
+            "Name": "={{ $fromAI(\"Name\") }}",
+            "Phone Number ": "={{ $fromAI(\"Phone_Number\") }}",
+            "Status": "={{ $fromAI(\"Status\") }}"
+          },
+          "matchingColumns": [
+            "Order ID"
+          ],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Price",
+              "displayName": "Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone Number ",
+              "displayName": "Phone Number ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1712,
+        368
+      ],
+      "id": "f44bd049-da8f-4576-9746-3a97583b4dd0",
+      "name": "orders_sheet_write_tool",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Information about restaurant and menu",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        1792,
+        192
+      ],
+      "id": "0236181f-21bf-49ac-ab45-083e7c0dfc29",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        320
+      ],
+      "id": "c55b623a-ee2a-446a-a63c-1869c26e2675",
+      "name": "Embeddings Mistral Cloud",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1664,
+        0
+      ],
+      "id": "1a4677ed-94b5-4442-8ab5-b787e5ab6e71",
+      "name": "Send a text message",
+      "webhookId": "129491d6-f444-4e2f-a672-aef6fcb199a8",
+      "credentials": {
+        "telegramApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1BlrxM_WzSzHdPdHM9A1sTPuAtwypOGCe",
+          "mode": "list",
+          "cachedResultName": "MYZ_Restaurant",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1BlrxM_WzSzHdPdHM9A1sTPuAtwypOGCe"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        432,
+        752
+      ],
+      "id": "ac40583a-2919-43d3-acd3-d685cd7c977d",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        848,
+        752
+      ],
+      "id": "c104da9d-6584-4420-9eb5-5bc0a1a6907e",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        752
+      ],
+      "id": "738a4829-9a81-4695-a9f7-cf613886c770",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file_id",
+                "value": "={{ $('Edit Fields3').item.json.file_id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1424,
+        944
+      ],
+      "id": "adaf005e-af8d-4ee7-a1db-f58362d807ca",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        1136
+      ],
+      "id": "fa8ed274-0cd2-4e54-8516-120017ea9f4d",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ba010ea-4e75-4b44-bca7-4e2440d815a8",
+              "name": "file_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        752
+      ],
+      "id": "491fc275-66eb-4f9a-9395-2301e934ec33",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        752
+      ],
+      "id": "14eeb4aa-1a4c-4651-b6a9-2ab957ac30fb",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        1040
+      ],
+      "id": "0a296ddf-5df9-43bd-a7a8-f771cb73ba44",
+      "name": "Embeddings Mistral Cloud1",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8",
+          "mode": "list",
+          "cachedResultName": "MYZ_Restaurant",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wVMCqsfA-SAPn1UN8FBBjgYzqhCbMeDDB6_eL-CwI-8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order ID": "={{ $fromAI(\"order_id\") }}",
+            "Status": "Cancelled"
+          },
+          "matchingColumns": [
+            "Order ID"
+          ],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Price",
+              "displayName": "Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Phone Number ",
+              "displayName": "Phone Number ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1808,
+        512
+      ],
+      "id": "e2a6da0a-7944-4704-803b-1ce78793af72",
+      "name": "order_sheet_cancel_tool",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {
+          "maxRetries": 3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        192
+      ],
+      "id": "b8ca7888-324a-4d77-bfd7-311089154b29",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "REDACTED",
+          "name": "REDACTED"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate a unique 4-digit order ID without imports\nconst orderId = (Math.floor(1000 + Math.random() * 9000)).toString();\nreturn orderId;\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1504,
+        400
+      ],
+      "id": "02a516d0-82c8-4af7-9e53-85aeb8887d2f",
+      "name": "id_code"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "orders_sheet_read_tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "orders_sheet_write_tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Mistral Cloud": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Mistral Cloud1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "order_sheet_cancel_tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "id_code": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "18a4bbaa-6c2b-4323-807e-6aa28cc4bc4c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e83e8f9ad2960d612540b96e5070a979d8bd4141ed037318dc98259de4ed2630"
+  },
+  "nodeGroups": [],
+  "id": "f5fem30gnEku2gRe",
+  "tags": []
+}
